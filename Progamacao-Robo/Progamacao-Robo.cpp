@@ -1,7 +1,9 @@
+#include <Arduino.h>
+
 /*
 Equipe SESI Brotas - Robrótica
 
-João Pedro Martinho - Mentor 
+João Pedro Martinho - Mentor
 Moises - Tecnico
 Miguel Denisovas - Programador
 Lukas Alves Gonçalves - Construtor
@@ -21,10 +23,10 @@ Heloisa Susi - Design, Parte artistica
 #define SCREEN_HEIGHT 64
 
 Adafruit_SSD1306 display(
-  SCREEN_WIDTH,
-  SCREEN_HEIGHT,
-  &Wire,
-  -1);
+    SCREEN_WIDTH,
+    SCREEN_HEIGHT,
+    &Wire,
+    -1);
 
 // ====================
 // ESTADO DO OLHO
@@ -60,11 +62,8 @@ float olhoY = 0;
 // ULTRASSÔNICOS
 // ====================
 
-const int trigPin1 = 22;
-const int echoPin1 = 23;
-
-const int trigPin2 = 24;
-const int echoPin2 = 25;
+const int trigPin1 = 11;
+const int echoPin1 = 12;
 
 // ====================
 // MOTOR EV3 DA TAMPA
@@ -84,57 +83,63 @@ const int IN4 = 8;
 // LEDS AZUIS
 // ====================
 
-const int ledAzul1 = A0;
-const int ledAzul2 = A1;
-const int ledAzul3 = A2;
-const int ledAzul4 = A3;
+const int ledAzul1 = 22;
+const int ledAzul2 = 23;
+const int ledAzul3 = 24;
+const int ledAzul4 = 25;
 
 // ====================
 // LEDS VERMELHOS
 // ====================
 
-const int ledVerm1 = 28;
-const int ledVerm2 = 29;
-const int ledVerm3 = 30;
-const int ledVerm4 = 31;
-
-// ====================
-// AJUSTES
-// ====================
-
-const int distanciaAbrir = 25;
-const int distanciaLed = 20;
-
-// tempo tampa
-int tempoAbrirTampa = 550;
-int tempoFecharTampa = 500;
+const int ledVerm1 = 26;
+const int ledVerm2 = 27;
+const int ledVerm3 = 28;
+const int ledVerm4 = 29;
 
 // ====================
 // ESTADOS
 // ====================
 
-bool tampaAberta = false;
-bool bloqueioLeitura = false;
-
 bool ledsAzuisLigados = false;
-bool bloqueioSensorLed = false;
 
+bool piscarLeds = false;
+
+unsigned long tempoInicioPiscar = 0;
+unsigned long ultimoPisca = 0;
+
+const int tempoPiscando = 3000; // Pisca por 3 segundos
+const int intervaloPisca = 200; // Troca a cada 200ms
+
+bool estadoLeds = false;
 // ====================
 // FUNÇÕES
 // ====================
 
-float easeInOut(float t) {
+float easeInOut(float t)
+{
 
   return t * t * (3 - 2 * t);
 }
+
+// ====================
+// AJUSTES
+// ====================
+
+const int distanciaDesligar = 25;
+
+// tempo tampa
+int tempoAbrirTampa = 600;
+int tempoFecharTampa = 550;
 
 // ====================
 // DISTÂNCIA
 // ====================
 
 long medirDistancia(
-  int trigPin,
-  int echoPin) {
+    int trigPin,
+    int echoPin)
+{
 
   digitalWrite(trigPin, LOW);
   delayMicroseconds(2);
@@ -145,15 +150,16 @@ long medirDistancia(
   digitalWrite(trigPin, LOW);
 
   long duracao =
-    pulseIn(echoPin, HIGH, 30000);
+      pulseIn(echoPin, HIGH, 30000);
 
-  if (duracao == 0) {
+  if (duracao == 0)
+  {
 
     return 999;
   }
 
   long distancia =
-    duracao * 0.0335 / 2;
+      duracao * 0.0335 / 2;
 
   return distancia;
 }
@@ -162,7 +168,8 @@ long medirDistancia(
 // PARAR MOTOR
 // ====================
 
-void pararMotores() {
+void pararMotores()
+{
 
   analogWrite(ENA, 0);
   analogWrite(ENB, 0);
@@ -172,23 +179,22 @@ void pararMotores() {
 // ABRIR TAMPA
 // ====================
 
-void abrirTampa() {
+void abrirTampa()
+{
 
-  // liga leds vermelhos
   digitalWrite(ledVerm1, LOW);
   digitalWrite(ledVerm2, LOW);
   digitalWrite(ledVerm3, LOW);
   digitalWrite(ledVerm4, LOW);
 
-  // motor frente
   digitalWrite(IN1, HIGH);
   digitalWrite(IN2, LOW);
 
   digitalWrite(IN3, HIGH);
   digitalWrite(IN4, LOW);
 
-  analogWrite(ENA, 180);
-  analogWrite(ENB, 180);
+  analogWrite(ENA, 150);
+  analogWrite(ENB, 150);
 
   delay(tempoAbrirTampa);
 
@@ -199,34 +205,34 @@ void abrirTampa() {
 // FECHAR TAMPA
 // ====================
 
-void fecharTampa() {
+void fecharTampa()
+{
 
-  // motor ré
   digitalWrite(IN1, LOW);
   digitalWrite(IN2, HIGH);
 
   digitalWrite(IN3, LOW);
   digitalWrite(IN4, HIGH);
 
-  analogWrite(ENA, 180);
-  analogWrite(ENB, 180);
+  analogWrite(ENA, 130);
+  analogWrite(ENB, 130);
 
   delay(tempoFecharTampa);
 
   pararMotores();
 
-  // apaga leds vermelhos
-  digitalWrite(ledVerm1, HIGH);
-  digitalWrite(ledVerm2, HIGH);
-  digitalWrite(ledVerm3, HIGH);
-  digitalWrite(ledVerm4, HIGH);
+  digitalWrite(ledVerm1, LOW);
+  digitalWrite(ledVerm2, LOW);
+  digitalWrite(ledVerm3, LOW);
+  digitalWrite(ledVerm4, LOW);
 }
 
 // ====================
 // DESENHAR OLHO
 // ====================
 
-void desenharOlhoAnimado(float t) {
+void desenharOlhoAnimado(float t)
+{
 
   display.clearDisplay();
 
@@ -234,63 +240,98 @@ void desenharOlhoAnimado(float t) {
 
   int altura = 44 - (e * 40);
 
-  if (altura < 4) {
+  if (altura < 4)
+  {
 
     altura = 4;
   }
 
-  // olho
   display.drawRoundRect(
-    20,
-    32 - altura / 2,
-    88,
-    altura,
-    20,
-    SSD1306_WHITE);
+      20,
+      32 - altura / 2,
+      88,
+      altura,
+      20,
+      SSD1306_WHITE);
 
-  // pupila
-  if (altura > 10) {
+  if (altura > 10)
+  {
 
     int tamanhoPupila =
-      10 - (e * 8);
+        10 - (e * 8);
 
-    if (tamanhoPupila < 2) {
+    if (tamanhoPupila < 2)
+    {
 
       tamanhoPupila = 2;
     }
 
     display.fillCircle(
-      64 + (int)olhoX,
-      32 + (int)olhoY,
-      tamanhoPupila,
-      SSD1306_WHITE);
+        64 + (int)olhoX,
+        32 + (int)olhoY,
+        tamanhoPupila,
+        SSD1306_WHITE);
   }
 
-  // sobrancelha
   int sobrancelhaY =
-    5 + (e * 3);
+      5 + (e * 3);
 
   display.drawLine(
-    40,
-    sobrancelhaY,
-    88,
-    sobrancelhaY + (int)olhoX / 4,
-    SSD1306_WHITE);
+      40,
+      sobrancelhaY,
+      88,
+      sobrancelhaY + (int)olhoX / 4,
+      SSD1306_WHITE);
 
   display.display();
+}
+
+// ===================
+// Desligar Tudo
+// ===================
+
+void desligarTudo()
+{
+
+  fecharTampa();
+  pararMotores();
+
+  digitalWrite(ledAzul1, LOW);
+  digitalWrite(ledAzul2, LOW);
+  digitalWrite(ledAzul3, LOW);
+  digitalWrite(ledAzul4, LOW);
+
+  digitalWrite(ledVerm1, LOW);
+  digitalWrite(ledVerm2, LOW);
+  digitalWrite(ledVerm3, LOW);
+  digitalWrite(ledVerm4, LOW);
+
+  display.clearDisplay();
+  display.display();
+
+  ligado = false;
+  displaysLigados = false;
+  ledsAzuisLigados = false;
+
+  while (true)
+  {
+    delay(100);
+  }
 }
 
 // ====================
 // SETUP
 // ====================
 
-void setup() {
+void setup()
+{
 
   Wire.begin();
 
   if (!display.begin(
-        SSD1306_SWITCHCAPVCC,
-        0x3C)) {
+          SSD1306_SWITCHCAPVCC,
+          0x3C))
+  {
 
     for (;;)
       ;
@@ -299,14 +340,9 @@ void setup() {
   display.clearDisplay();
   display.display();
 
-  // ultrassônicos
   pinMode(trigPin1, OUTPUT);
   pinMode(echoPin1, INPUT);
 
-  pinMode(trigPin2, OUTPUT);
-  pinMode(echoPin2, INPUT);
-
-  // motores EV3
   pinMode(ENA, OUTPUT);
   pinMode(IN1, OUTPUT);
   pinMode(IN2, OUTPUT);
@@ -315,28 +351,25 @@ void setup() {
   pinMode(IN3, OUTPUT);
   pinMode(IN4, OUTPUT);
 
-  // leds azuis
   pinMode(ledAzul1, OUTPUT);
   pinMode(ledAzul2, OUTPUT);
   pinMode(ledAzul3, OUTPUT);
   pinMode(ledAzul4, OUTPUT);
 
-  // leds vermelhos
   pinMode(ledVerm1, OUTPUT);
   pinMode(ledVerm2, OUTPUT);
   pinMode(ledVerm3, OUTPUT);
   pinMode(ledVerm4, OUTPUT);
 
-  // estado inicial
   digitalWrite(ledAzul1, LOW);
   digitalWrite(ledAzul2, LOW);
   digitalWrite(ledAzul3, LOW);
   digitalWrite(ledAzul4, LOW);
 
-  digitalWrite(ledVerm1, HIGH);
-  digitalWrite(ledVerm2, HIGH);
-  digitalWrite(ledVerm3, HIGH);
-  digitalWrite(ledVerm4, HIGH);
+  digitalWrite(ledVerm1, LOW);
+  digitalWrite(ledVerm2, LOW);
+  digitalWrite(ledVerm3, LOW);
+  digitalWrite(ledVerm4, LOW);
 
   Serial.begin(9600);
 
@@ -347,209 +380,196 @@ void setup() {
 // LOOP
 // ====================
 
-void loop() {
+void loop()
+{
 
-  // ====================
-  // COMANDOS SERIAL
-  // ====================
-
-  if (Serial.available()) {
-
+  if (Serial.available())
+  {
     char comando = Serial.read();
 
-    // Palma da mão
-    if (comando == 'J') {
+    // ====================
+    // B = COR AZUL
+    // Liga LEDs azuis
+    // ====================
 
+    if (comando == 'B')
+    {
+      ledsAzuisLigados = true;
+    }
+
+    // ====================
+    // b = Desliga LEDs azuis
+    // ====================
+
+    if (comando == 'b')
+    {
+      ledsAzuisLigados = false;
+    }
+
+    // ====================
+    // J = MÃO ABERTA
+    // Abre a tampa
+    // ====================
+
+    if (comando == 'J')
+    {
       abrirTampa();
     }
 
-    // Cor detectada
-    if (comando == 'B') {
+    // ====================
+    // D = SINAL DE PAZ
+    // Liga display + LEDs vermelhos
+    // ====================
 
-      ledsAzuisLigados = true;
+    if (comando == 'D')
+    {
+      ligado = true;
+      displaysLigados = true;
+      inicioAnimacao = true;
+      tempoInicio = millis();
 
-      if (!displaysLigados) {
+      digitalWrite(ledVerm1, HIGH);
+      digitalWrite(ledVerm2, HIGH);
+      digitalWrite(ledVerm3, HIGH);
+      digitalWrite(ledVerm4, HIGH);
 
-        displaysLigados = true;
-
-        ligado = true;
-
-        inicioAnimacao = true;
-
-        tempoInicio = millis();
-      }
+      piscarLeds = true;
+      tempoInicioPiscar = millis();
+      ultimoPisca = millis();
     }
 
-    // Outro gesto
-    if (comando == 'D') {
+    // ====================
+    // d = Desliga display
+    // ====================
+
+    if (comando == 'd')
+    {
+      ligado = false;
+      displaysLigados = false;
 
       display.clearDisplay();
-
-      display.setTextSize(2);
-      display.setTextColor(SSD1306_WHITE);
-
-      display.setCursor(10, 25);
-      display.println("OLA!");
-
       display.display();
     }
   }
 
   unsigned long tempoAtual =
-    millis();
+      millis();
 
   long distanciaTampa =
-    medirDistancia(
-      trigPin1,
-      echoPin1);
+      medirDistancia(
+          trigPin1,
+          echoPin1);
 
   delay(20);
 
-  long distanciaLeds =
-    medirDistancia(
-      trigPin2,
-      echoPin2);
+  if (distanciaTampa > 5 && distanciaTampa <= distanciaDesligar)
+  {
+    piscarLeds = false;
 
-  delay(20);
+    Serial.println("OLHOS_OFF");
+    delay(50); // Dá tempo para enviar pela Serial
 
-  Serial.print("Tampa: ");
-  Serial.print(distanciaTampa);
-
-  Serial.print(" cm | LEDs: ");
-
-  Serial.print(distanciaLeds);
-
-  Serial.println(" cm");
+    desligarTudo();
+  }
 
   // ====================
-  // SENSOR LEDS AZUIS
+  // LEDS AZUIS
   // ====================
 
-  if (
-    distanciaLeds > 0 && distanciaLeds <= distanciaLed && !bloqueioSensorLed) {
-
-    ledsAzuisLigados =
-      !ledsAzuisLigados;
-
-    bloqueioSensorLed = true;
-
-    if (
-      !displaysLigados) {
-
-      displaysLigados = true;
-
-      ligado = true;
-
-      inicioAnimacao = true;
-
-      tempoInicio = tempoAtual;
+  if (!piscarLeds)
+  {
+    if (ledsAzuisLigados)
+    {
+      digitalWrite(ledAzul1, HIGH);
+      digitalWrite(ledAzul2, HIGH);
+      digitalWrite(ledAzul3, HIGH);
+      digitalWrite(ledAzul4, HIGH);
     }
-
-    delay(500);
-  }
-
-  if (
-    distanciaLeds > distanciaLed + 5) {
-
-    bloqueioSensorLed = false;
-  }
-
-  // leds azuis
-  if (ledsAzuisLigados) {
-
-    digitalWrite(ledAzul1, HIGH);
-    digitalWrite(ledAzul2, HIGH);
-    digitalWrite(ledAzul3, HIGH);
-    digitalWrite(ledAzul4, HIGH);
-
-  } else {
-
-    digitalWrite(ledAzul1, LOW);
-    digitalWrite(ledAzul2, LOW);
-    digitalWrite(ledAzul3, LOW);
-    digitalWrite(ledAzul4, LOW);
-  }
-
-  // ====================
-  // SENSOR TAMPA
-  // ====================
-
-  if (
-    distanciaTampa > 0 && distanciaTampa <= distanciaAbrir && !bloqueioLeitura) {
-
-    if (!tampaAberta) {
-
-      abrirTampa();
-
-      tampaAberta = true;
-
-    } else {
-
-      fecharTampa();
-
-      tampaAberta = false;
+    else
+    {
+      digitalWrite(ledAzul1, LOW);
+      digitalWrite(ledAzul2, LOW);
+      digitalWrite(ledAzul3, LOW);
+      digitalWrite(ledAzul4, LOW);
     }
-
-    bloqueioLeitura = true;
-
-    delay(800);
   }
 
-  if (
-    distanciaTampa > distanciaAbrir + 5) {
+  if (piscarLeds)
+  {
+    if (millis() - ultimoPisca >= intervaloPisca)
+    {
+      ultimoPisca = millis();
+      estadoLeds = !estadoLeds;
 
-    bloqueioLeitura = false;
+      digitalWrite(ledAzul1, estadoLeds);
+      digitalWrite(ledAzul2, estadoLeds);
+      digitalWrite(ledAzul3, estadoLeds);
+      digitalWrite(ledAzul4, estadoLeds);
+
+      digitalWrite(ledVerm1, estadoLeds);
+      digitalWrite(ledVerm2, estadoLeds);
+      digitalWrite(ledVerm3, estadoLeds);
+      digitalWrite(ledVerm4, estadoLeds);
+    }
   }
 
   // ====================
   // ANIMAÇÃO OLHO
   // ====================
 
-  if (ligado) {
+  if (ligado)
+  {
 
-    if (inicioAnimacao) {
+    if (inicioAnimacao)
+    {
 
       unsigned long t =
-        tempoAtual - tempoInicio;
+          tempoAtual - tempoInicio;
 
-      if (t < 3000) {
+      if (t < 3000)
+      {
 
         alvoOlhoX = -30;
-
-      } else if (t < 6000) {
+      }
+      else if (t < 6000)
+      {
 
         alvoOlhoX = 30;
-
-      } else {
+      }
+      else
+      {
 
         inicioAnimacao = false;
 
         ultimoTempoOlhar =
-          tempoAtual;
+            tempoAtual;
       }
 
       alvoOlhoY = 0;
-
-    } else {
+    }
+    else
+    {
 
       if (
-        tempoAtual - ultimoTempoOlhar > intervaloOlhar) {
+          tempoAtual - ultimoTempoOlhar > intervaloOlhar)
+      {
 
         alvoOlhoX =
-          random(-25, 26);
+            random(-25, 26);
 
         alvoOlhoY =
-          random(-5, 6);
+            random(-5, 6);
 
         ultimoTempoOlhar =
-          tempoAtual;
+            tempoAtual;
 
         intervaloOlhar =
-          random(1500, 4000);
+            random(1500, 4000);
       }
 
       if (
-        !piscando && tempoAtual - ultimoTempoPiscada > intervaloPiscada) {
+          !piscando && tempoAtual - ultimoTempoPiscada > intervaloPiscada)
+      {
 
         piscando = true;
 
@@ -558,64 +578,28 @@ void loop() {
         progresso = 0.0;
 
         piscadasRestantes =
-          (random(0, 100) < 30)
-            ? 2
-            : 1;
+            (random(0, 100) < 30)
+                ? 2
+                : 1;
 
         ultimoTempoPiscada =
-          tempoAtual;
+            tempoAtual;
 
         intervaloPiscada =
-          random(3000, 7000);
+            random(3000, 7000);
       }
     }
 
     olhoX +=
-      (alvoOlhoX - olhoX)
-      * 0.05;
+        (alvoOlhoX - olhoX) * 0.05;
 
     olhoY +=
-      (alvoOlhoY - olhoY)
-      * 0.05;
-
-    if (piscando) {
-
-      float velocidade =
-        (direcao == 1)
-          ? 0.2
-          : 0.08;
-
-      progresso +=
-        velocidade * direcao;
-
-      if (progresso >= 1.0) {
-
-        progresso = 1.0;
-
-        direcao = -1;
-      }
-
-      if (progresso <= 0.0) {
-
-        progresso = 0.0;
-
-        piscadasRestantes--;
-
-        if (
-          piscadasRestantes > 0) {
-
-          direcao = 1;
-
-        } else {
-
-          piscando = false;
-        }
-      }
-    }
+        (alvoOlhoY - olhoY) * 0.05;
 
     desenharOlhoAnimado(progresso);
-
-  } else {
+  }
+  else
+  {
 
     display.clearDisplay();
     display.display();

@@ -130,7 +130,7 @@ const int distanciaDesligar = 25;
 
 // tempo tampa
 int tempoAbrirTampa = 600;
-int tempoFecharTampa = 500;
+int tempoFecharTampa = 550;
 
 // ====================
 // DISTÂNCIA
@@ -214,8 +214,8 @@ void fecharTampa()
   digitalWrite(IN3, LOW);
   digitalWrite(IN4, HIGH);
 
-  analogWrite(ENA, 150);
-  analogWrite(ENB, 150);
+  analogWrite(ENA, 130);
+  analogWrite(ENB, 130);
 
   delay(tempoFecharTampa);
 
@@ -462,13 +462,13 @@ void loop()
 
   delay(20);
 
-  // Serial.print("Tampa: ");
-  // Serial.println(distanciaTampa);
-
   if (distanciaTampa > 5 && distanciaTampa <= distanciaDesligar)
   {
+    piscarLeds = false;
+
     Serial.println("OLHOS_OFF");
     delay(50); // Dá tempo para enviar pela Serial
+
     desligarTudo();
   }
 
@@ -510,21 +510,6 @@ void loop()
       digitalWrite(ledVerm2, estadoLeds);
       digitalWrite(ledVerm3, estadoLeds);
       digitalWrite(ledVerm4, estadoLeds);
-    }
-
-    if (millis() - tempoInicioPiscar >= tempoPiscando)
-    {
-      piscarLeds = false;
-
-      digitalWrite(ledAzul1, LOW);
-      digitalWrite(ledAzul2, LOW);
-      digitalWrite(ledAzul3, LOW);
-      digitalWrite(ledAzul4, LOW);
-
-      digitalWrite(ledVerm1, LOW);
-      digitalWrite(ledVerm2, LOW);
-      digitalWrite(ledVerm3, LOW);
-      digitalWrite(ledVerm4, LOW);
     }
   }
 
