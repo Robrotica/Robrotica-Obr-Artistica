@@ -214,8 +214,8 @@ void fecharTampa()
   digitalWrite(IN3, LOW);
   digitalWrite(IN4, HIGH);
 
-  analogWrite(ENA, 130);
-  analogWrite(ENB, 130);
+  analogWrite(ENA, 115);
+  analogWrite(ENB, 115);
 
   delay(tempoFecharTampa);
 
